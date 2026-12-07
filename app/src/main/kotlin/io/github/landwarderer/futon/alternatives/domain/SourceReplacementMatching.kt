@@ -1,6 +1,7 @@
 package io.github.landwarderer.futon.alternatives.domain
 
 import io.github.landwarderer.futon.core.model.chaptersCount
+import io.github.landwarderer.futon.core.rust.KazeNativeCore
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.levenshteinDistance
 import java.util.Locale
@@ -13,6 +14,11 @@ internal object SourceReplacementMatching {
 	fun titleSimilarity(candidate: Manga, reference: Manga): Float {
 		val candidateTitles = (listOf(candidate.title) + candidate.altTitles).filter(String::isNotBlank)
 		val referenceTitles = (listOf(reference.title) + reference.altTitles).filter(String::isNotBlank)
+		if (candidateTitles.isEmpty() || referenceTitles.isEmpty()) return 0f
+		KazeNativeCore.computeBestTitleSimilarity(
+			candidates = candidateTitles.toTypedArray(),
+			references = referenceTitles.toTypedArray(),
+		)?.let { return it }
 		return candidateTitles.maxOfOrNull { title ->
 			referenceTitles.maxOfOrNull { ref -> normalizedSimilarity(title, ref) } ?: 0f
 		} ?: 0f

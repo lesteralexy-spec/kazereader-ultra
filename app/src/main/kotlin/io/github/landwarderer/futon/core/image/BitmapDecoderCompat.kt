@@ -110,6 +110,11 @@ object BitmapDecoderCompat {
 	@Blocking
 	fun estimateDecodedSize(file: File): Long {
 		val guess = file.length() * 2
+		io.github.landwarderer.futon.core.rust.KazeNativeCore.probeImage(file)?.let { probe ->
+			if (probe.width > 0 && probe.height > 0) {
+				return maxOf(guess, probe.width.toLong() * probe.height * 4)
+			}
+		}
 		if (!isJxl(file) || !JxlSupport.isAvailable) {
 			return guess
 		}
@@ -132,6 +137,9 @@ object BitmapDecoderCompat {
 
 	@Blocking
 	fun probeMimeType(file: File): MimeType? {
+		io.github.landwarderer.futon.core.rust.KazeNativeCore.probeImage(file)?.mimeType?.toMimeTypeOrNull()?.let {
+			return it
+		}
 		if (isJxl(file)) {
 			return MimeTypes.JXL
 		}

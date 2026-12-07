@@ -172,10 +172,14 @@ class SearchViewModel @Inject constructor(
 				emptyList()
 			} else {
 				val presetSourceNames = getActivePresetSources()?.mapTo(HashSet()) { it.name }.orEmpty()
-				sourcesRepository.getDisabledSources()
+				val filteredDisabled = sourcesRepository.getDisabledSources()
 					.filter { it.isNovelSource == isNovel && scope.matches(it) }
 					.filterNot { it.name in presetSourceNames }
-					.sortedWith(sourceOrderComparator())
+				speedTracker.rankBySpeed(
+					items = filteredDisabled,
+					nameOf = MangaSource::name,
+					basePriorityOf = { it.priority() },
+				)
 			}
 			val semaphore = Semaphore(MAX_PARALLELISM)
 			sources.map { source ->
@@ -200,14 +204,18 @@ class SearchViewModel @Inject constructor(
 				launch { appendResult(searchFavorites()) },
 				launch { appendResult(searchLocal()) },
 			)
-			val sources = (
+			val filteredSources = (
 				getActivePresetSources()?.filter { it.isNovelSource == isNovel } ?: if (pinnedOnly.value) {
 					sourcesRepository.getPinnedSources().filter { it.isNovelSource == isNovel }
 				} else {
 					sourcesRepository.getEnabledSources().filter { it.isNovelSource == isNovel }
 				}
 			).filter { scope.matches(it) }
-				.sortedWith(sourceOrderComparator())
+			val sources = speedTracker.rankBySpeed(
+				items = filteredSources,
+				nameOf = MangaSource::name,
+				basePriorityOf = { it.priority() },
+			)
 
 			val semaphore = Semaphore(MAX_PARALLELISM)
 			val remoteJobs = sources.map { source ->
@@ -220,12 +228,6 @@ class SearchViewModel @Inject constructor(
 			(localJobs + remoteJobs).joinAll()
 		}
 	}
-
-	private fun sourceOrderComparator(): Comparator<MangaSource> = compareBy<MangaSource>(
-		{ speedTracker.isCircuitDeprioritized(it.name) },
-		{ -it.priority() },
-		{ speedTracker.priorityScore(it.name) },
-	)
 
 	// impl
 

@@ -1,5 +1,6 @@
 package io.github.landwarderer.futon.search.domain
 
+import io.github.landwarderer.futon.core.rust.KazeNativeCore
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -9,17 +10,17 @@ import javax.inject.Singleton
  * Adaptive latency & health tracker for unified global search across built-in Kotatsu parsers
  * and Mihon extensions.
  *
- * Tracks an exponential moving average (EMA) response time and consecutive failure count per
- * source so fast, healthy sources execute first and slow/dead sources are deprioritized via a
- * soft circuit-breaker cooldown instead of stalling results.
+ * Uses the Rust `libkaze_core.so` lock-free RwLock native speed table and single-call batch ranker
+ * on device, with a deterministic JVM fallback for mock-clock unit tests.
  */
 @Singleton
 class SourceSpeedTracker(
 	private val clockMillis: () -> Long,
+	private val useNative: Boolean = false,
 ) {
 
 	@Inject
-	constructor() : this(System::currentTimeMillis)
+	constructor() : this(System::currentTimeMillis, useNative = true)
 
 	data class SourceStats(
 		val emaLatencyMs: Double,
@@ -30,7 +31,13 @@ class SourceSpeedTracker(
 
 	private val stats = ConcurrentHashMap<String, SourceStats>()
 
+	private val nativeEnabled: Boolean
+		get() = useNative && KazeNativeCore.isLoaded
+
 	fun recordSuccess(sourceName: String, durationMs: Long) {
+		if (nativeEnabled && KazeNativeCore.recordSourceSuccess(sourceName, durationMs)) {
+			return
+		}
 		val clampedMs = durationMs.coerceIn(1L, MAX_TRACKED_LATENCY_MS).toDouble()
 		stats.compute(sourceName) { _, existing ->
 			if (existing == null) {
@@ -52,6 +59,9 @@ class SourceSpeedTracker(
 	}
 
 	fun recordFailure(sourceName: String, durationMs: Long) {
+		if (nativeEnabled && KazeNativeCore.recordSourceFailure(sourceName, durationMs)) {
+			return
+		}
 		val now = clockMillis()
 		val penalizedMs = maxOf(durationMs, FAILURE_LATENCY_FLOOR_MS)
 			.coerceAtMost(MAX_TRACKED_LATENCY_MS)
@@ -80,6 +90,9 @@ class SourceSpeedTracker(
 	 * Unknown sources start at [DEFAULT_UNKNOWN_LATENCY_MS] so they get sampled fairly.
 	 */
 	fun priorityScore(sourceName: String): Double {
+		if (nativeEnabled) {
+			KazeNativeCore.getSourcePriorityScore(sourceName)?.let { return it }
+		}
 		val s = stats[sourceName] ?: return DEFAULT_UNKNOWN_LATENCY_MS
 		val now = clockMillis()
 		val activeFailurePenalty = if (s.consecutiveFailures > 0 && now - s.lastFailureAtMs < FAILURE_COOLDOWN_MS) {
@@ -91,15 +104,48 @@ class SourceSpeedTracker(
 	}
 
 	fun isCircuitDeprioritized(sourceName: String): Boolean {
+		if (nativeEnabled) {
+			KazeNativeCore.isSourceDeprioritized(sourceName)?.let { return it }
+		}
 		val s = stats[sourceName] ?: return false
 		val now = clockMillis()
 		return s.consecutiveFailures >= CIRCUIT_BREAKER_THRESHOLD &&
 			(now - s.lastFailureAtMs) < FAILURE_COOLDOWN_MS
 	}
 
+	/**
+	 * Ranks a list of items in a single Rust JNI call when native core is active,
+	 * avoiding repeated lock acquisitions across hundreds of sources.
+	 */
+	fun <T> rankBySpeed(
+		items: List<T>,
+		nameOf: (T) -> String,
+		basePriorityOf: (T) -> Int,
+	): List<T> {
+		if (items.size <= 1) return items
+		if (nativeEnabled) {
+			val names = Array(items.size) { nameOf(items[it]) }
+			val prios = IntArray(items.size) { basePriorityOf(items[it]) }
+			val order = KazeNativeCore.rankSources(names, prios)
+			if (order != null && order.size == items.size) {
+				return List(items.size) { items[order[it]] }
+			}
+		}
+		return items.sortedWith(
+			compareBy<T>(
+				{ isCircuitDeprioritized(nameOf(it)) },
+				{ -basePriorityOf(it) },
+				{ priorityScore(nameOf(it)) },
+			),
+		)
+	}
+
 	fun snapshot(sourceName: String): SourceStats? = stats[sourceName]
 
 	fun clear() {
+		if (nativeEnabled) {
+			KazeNativeCore.clearSpeedStats()
+		}
 		stats.clear()
 	}
 

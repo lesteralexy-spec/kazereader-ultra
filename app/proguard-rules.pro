@@ -81,6 +81,7 @@
 -dontwarn kotlinx.serialization.**
 -dontwarn kotlin.reflect.**
 
-# Keep JNI classes for Argon2id & Zstd
+# Keep JNI classes for Argon2id, Zstd, and KazeCore Rust native engine
 -keep class com.lambdapioneer.argon2kt.** { *; }
 -keep class com.github.luben.zstd.** { *; }
+-keep class io.github.landwarderer.futon.core.rust.** { *; }

@@ -2,13 +2,13 @@
 // Copyright Mihon Open Source Project, Apache-2.0
 package io.github.landwarderer.futon.reader.domain
 
+import io.github.landwarderer.futon.core.rust.KazeNativeCore
+
 /**
  * Priority-ordered rolling-chunk prefetch planner inspired by Mihon's HttpPageLoader.
  *
- * Orders upcoming pages by reading urgency (next page first, then previous, then forward
- * lookahead, then backward buffer) and splits them into progressively larger concurrent batches
- * (1 -> 2 -> 3 -> ... -> maxChunkSize) so immediate page turns never contend with distant
- * speculative prefetches while still saturating HTTP/2 multiplexing.
+ * Delegates to Rust (`libkaze_core.so`) when loaded on-device for zero-GC planning,
+ * with an identical pure-Kotlin fallback for JVM unit tests.
  */
 object RollingPrefetchPlanner {
 
@@ -31,6 +31,45 @@ object RollingPrefetchPlanner {
 		require(maxChunkSize >= startChunkSize) { "maxChunkSize ($maxChunkSize) must be >= startChunkSize ($startChunkSize)" }
 		if (items.isEmpty() || selectedIndex !in items.indices) {
 			return Plan(emptyList(), emptySet())
+		}
+
+		if (KazeNativeCore.isLoaded) {
+			val ids = LongArray(items.size) { idSelector(items[it]) }
+			val packed = KazeNativeCore.planRollingPrefetchNative(
+				itemIds = ids,
+				selectedIndex = selectedIndex,
+				aheadCount = aheadCount.coerceAtLeast(0),
+				behindCount = behindCount.coerceAtLeast(0),
+				startChunkSize = startChunkSize,
+				maxChunkSize = maxChunkSize,
+				includeSelected = includeSelected,
+			)
+			if (packed != null && packed.size >= 2) {
+				val byId = HashMap<Long, T>(items.size)
+				for (i in items.indices) {
+					byId[ids[i]] = items[i]
+				}
+				var cursor = 0
+				val chunkCount = packed[cursor++].toInt()
+				val chunks = ArrayList<List<T>>(chunkCount)
+				repeat(chunkCount) {
+					val len = packed[cursor++].toInt()
+					val chunk = ArrayList<T>(len)
+					repeat(len) {
+						val id = packed[cursor++]
+						byId[id]?.let(chunk::add)
+					}
+					if (chunk.isNotEmpty()) {
+						chunks.add(chunk)
+					}
+				}
+				val windowCount = packed[cursor++].toInt()
+				val windowIds = HashSet<Long>(windowCount)
+				repeat(windowCount) {
+					windowIds.add(packed[cursor++])
+				}
+				return Plan(chunks, windowIds)
+			}
 		}
 
 		val minIndex = (selectedIndex - behindCount.coerceAtLeast(0)).coerceAtLeast(0)

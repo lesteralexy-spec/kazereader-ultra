@@ -47,3 +47,4 @@ gradle.properties
 docs/superpowers/
 .playwright-mcp/
 *.apk
+rust/kaze-core/target/

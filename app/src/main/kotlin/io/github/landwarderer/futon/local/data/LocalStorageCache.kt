@@ -79,6 +79,36 @@ class LocalStorageCache(
 		}
 	}
 
+	suspend fun setWithNativeFetch(
+		url: String,
+		fetcher: (File) -> String?,
+	): File? = withContext(Dispatchers.IO) {
+		val bufferFile = createBufferFile(url, null)
+		try {
+			val contentType = runInterruptible { fetcher(bufferFile) } ?: return@withContext null
+			if (!bufferFile.exists() || bufferFile.length() == 0L) {
+				return@withContext null
+			}
+			val ext = MimeTypes.getExtension(contentType.substringBefore(';').trim().takeIf { it.isNotEmpty() }?.let(::MimeType))
+			val finalTemp = if (!ext.isNullOrEmpty() && !bufferFile.name.endsWith(".$ext", ignoreCase = true)) {
+				val renamed = File(bufferFile.parentFile, "${UUID.randomUUID()}.$ext")
+				if (bufferFile.renameTo(renamed)) renamed else bufferFile
+			} else {
+				bufferFile
+			}
+			try {
+				val cache = lruCache.get()
+				runInterruptible {
+					cache.put(url, finalTemp)
+				}
+			} finally {
+				finalTemp.delete()
+			}
+		} finally {
+			bufferFile.delete()
+		}
+	}
+
 	suspend operator fun set(url: String, bitmap: Bitmap): File = withContext(Dispatchers.IO) {
 		val file = createBufferFile(url, MimeType("image/png"))
 		try {

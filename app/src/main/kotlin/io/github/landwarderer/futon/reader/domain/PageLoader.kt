@@ -75,6 +75,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -395,6 +396,7 @@ class PageLoader @Inject constructor(
 				if (isPrefetch) {
 					downloadSlowdownDispatcher.delay(page.source)
 				}
+				tryRustHttpFetch(repo, pageUrl)?.let { return it.toUri() }
 				executeImageRequest(repo, page, pageUrl).ensureSuccess().use { response ->
 					response.requireBody().withProgress(progress).use {
 						cache.set(pageUrl, it.source(), it.contentType()?.toMimeType())
@@ -402,6 +404,56 @@ class PageLoader @Inject constructor(
 				}.toUri()
 			}
 		}
+	}
+
+	/**
+	 * Zero-GC Rust HTTP/2 + Rustls direct-to-disk streaming fast path for standard parsers
+	 * that do not override OkHttp `intercept()`, with direct network routing and no image proxy.
+	 * Any non-2xx / Cloudflare / HTML response returns `null` so OkHttp fallback handles it seamlessly.
+	 */
+	private suspend fun tryRustHttpFetch(
+		repo: MangaRepository,
+		pageUrl: String,
+	): File? {
+		if (!io.github.landwarderer.futon.core.rust.KazeNativeCore.isLoaded) return null
+		if (settings.imagesProxy != -1 || settings.isSSLBypassEnabled) return null
+		val parserRepo = repo as? io.github.landwarderer.futon.core.parser.ParserMangaRepository ?: return null
+		if (parserRepo.hasCustomInterceptor) return null
+
+		val httpUrl = pageUrl.toHttpUrlOrNull() ?: return null
+		val proxies = runCatching { okHttp.proxySelector.select(httpUrl.toUri()) }.getOrNull()
+		if (proxies != null && proxies.any { it.type() != java.net.Proxy.Type.DIRECT }) return null
+
+		val headers = LinkedHashMap<String, String>()
+		headers[CommonHeaders.ACCEPT] = "image/avif,image/webp,image/png;q=0.9,image/jpeg,*/*;q=0.8"
+		parserRepo.getRequestHeaders().let { h ->
+			for (i in 0 until h.size) {
+				headers[h.name(i)] = h.value(i)
+			}
+		}
+		parserRepo.getConfig().cloudFlareUserAgent?.let {
+			headers[CommonHeaders.USER_AGENT] = it
+		}
+		if (CommonHeaders.REFERER !in headers) {
+			runCatching { java.net.IDN.toASCII(parserRepo.domain) }.getOrNull()?.let { idn ->
+				headers[CommonHeaders.REFERER] = "https://$idn/"
+			}
+		}
+		val cookies = okHttp.cookieJar.loadForRequest(httpUrl)
+		if (cookies.isNotEmpty()) {
+			headers["Cookie"] = cookies.joinToString("; ") { "${it.name}=${it.value}" }
+		}
+
+		return runCatchingCancellable {
+			cache.setWithNativeFetch(pageUrl) { destFile ->
+				io.github.landwarderer.futon.core.rust.KazeNativeCore.fetchUrlToFile(
+					url = pageUrl,
+					headers = headers,
+					destFile = destFile,
+					timeoutMs = RUST_FETCH_TIMEOUT_MS,
+				)
+			}
+		}.getOrNull()
 	}
 
 	/**
@@ -469,6 +521,7 @@ class PageLoader @Inject constructor(
 		private const val PREFETCH_MIN_RAM_MB = 80L
 		private const val PREFETCH_MEDIUM_RAM_MB = 256L
 		private const val PREFETCH_HIGH_RAM_MB = 768L
+		private const val RUST_FETCH_TIMEOUT_MS = 20_000L
 
 		fun createPageRequest(pageUrl: String, mangaSource: MangaSource) = Request.Builder()
 			.url(pageUrl)
@@ -484,7 +537,17 @@ class PageLoader @Inject constructor(
 			isFileUri() -> toFile().exists()
 			isZipUri() -> {
 				val file = File(requireNotNull(schemeSpecificPart))
-				file.exists() && ZipFile(file).use { it.getEntry(fragment) != null }
+				val entry = fragment
+				if (!file.exists() || entry.isNullOrEmpty()) {
+					false
+				} else {
+					val nativeSize = io.github.landwarderer.futon.core.rust.KazeNativeCore.zipEntrySizeOrNull(file, entry)
+					if (nativeSize != null) {
+						nativeSize >= 0L
+					} else {
+						ZipFile(file).use { it.getEntry(entry) != null }
+					}
+				}
 			}
 
 			else -> false
@@ -495,7 +558,17 @@ class PageLoader @Inject constructor(
 			isFileUri() -> toFile().isNotEmpty()
 			isZipUri() -> {
 				val file = File(requireNotNull(schemeSpecificPart))
-				file.exists() && ZipFile(file).use { (it.getEntry(fragment)?.size ?: 0L) != 0L }
+				val entry = fragment
+				if (!file.exists() || entry.isNullOrEmpty()) {
+					false
+				} else {
+					val nativeSize = io.github.landwarderer.futon.core.rust.KazeNativeCore.zipEntrySizeOrNull(file, entry)
+					if (nativeSize != null) {
+						nativeSize > 0L
+					} else {
+						ZipFile(file).use { (it.getEntry(entry)?.size ?: 0L) != 0L }
+					}
+				}
 			}
 
 			else -> false

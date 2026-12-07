@@ -10,6 +10,7 @@ import androidx.core.graphics.alpha
 import androidx.core.graphics.blue
 import androidx.core.graphics.green
 import androidx.core.graphics.red
+import androidx.core.net.toFile
 import com.davemorrissey.labs.subscaleview.ImageSource
 import com.davemorrissey.labs.subscaleview.decoder.SkiaPooledImageRegionDecoder
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +21,9 @@ import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import io.github.landwarderer.futon.core.rust.KazeNativeCore
 import io.github.landwarderer.futon.core.util.SynchronizedSieveCache
+import io.github.landwarderer.futon.core.util.ext.isFileUri
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -36,6 +39,25 @@ class EdgeDetector(private val context: Context) {
 		}
 		return mutex.withLock {
 			withContext(Dispatchers.IO) {
+				// Fast path 1: Direct Rust SIMD file decode + border scan (zero JVM Bitmap allocation)
+				val sourceUri = (imageSource as? ImageSource.Uri)?.uri
+				if (KazeNativeCore.isLoaded && sourceUri != null && sourceUri.isFileUri()) {
+					val file = runCatching { sourceUri.toFile() }.getOrNull()
+					if (file != null && file.isFile) {
+						val probe = KazeNativeCore.probeImage(file)
+						val mime = probe?.mimeType
+						if (mime == "image/jpeg" || mime == "image/png" || mime == "image/webp" || mime == "image/bmp" || mime == "image/gif") {
+							return@withContext runInterruptible {
+								KazeNativeCore.detectTrimBounds(
+									file = file,
+									tolerance = COLOR_TOLERANCE,
+									allowDarkBorder = true,
+								)
+							}
+						}
+					}
+				}
+
 				val decoder = SkiaPooledImageRegionDecoder(Bitmap.Config.RGB_565)
 				try {
 					val size = runInterruptible {
@@ -50,6 +72,25 @@ class EdgeDetector(private val context: Context) {
 					)
 
 					try {
+						// Fast path 2: Zero-copy AndroidBitmap_lockPixels scan in Rust (covers AVIF, JXL, ZIP, etc.)
+						if (KazeNativeCore.isLoaded) {
+							val nativeBounds = runInterruptible {
+								KazeNativeCore.detectTrimBounds(
+									bitmap = fullBitmap,
+									tolerance = COLOR_TOLERANCE,
+									allowDarkBorder = true,
+								)
+							}
+							return@withContext nativeBounds?.let { b ->
+								Rect(
+									(b.left * sampleSize).coerceIn(0, size.x),
+									(b.top * sampleSize).coerceIn(0, size.y),
+									(b.right * sampleSize).coerceIn(0, size.x),
+									(b.bottom * sampleSize).coerceIn(0, size.y),
+								)
+							}
+						}
+
 						val edges = coroutineScope {
 							listOf(
 								async { detectLeftRightEdge(fullBitmap, size, sampleSize, isLeft = true) },

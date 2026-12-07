@@ -1,0 +1,33 @@
+[package]
+name = "kaze-core"
+version = "1.0.0"
+edition = "2021"
+description = "KazeReader Ultra native Rust performance core (JNI) for Android"
+license = "GPL-3.0-or-later"
+
+[lib]
+name = "kaze_core"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni = { version = "0.21", default-features = false }
+blake3 = "1.5"
+imagesize = "0.13"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+lru = "0.12"
+parking_lot = "0.12"
+once_cell = "1.20"
+tokio = { version = "1.43", features = ["rt-multi-thread", "io-util", "fs", "time"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots", "http2", "gzip", "brotli", "stream"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+# Link directly to Android's libjnigraphics via build.rs / extern "C"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

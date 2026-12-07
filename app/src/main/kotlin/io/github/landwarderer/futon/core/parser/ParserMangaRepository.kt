@@ -60,6 +60,14 @@ class ParserMangaRepository(
 	val domains: Array<out String>
 		get() = parser.configKeyDomain.presetValues
 
+	val hasCustomInterceptor: Boolean by lazy(LazyThreadSafetyMode.PUBLICATION) {
+		runCatching {
+			val declaring = parser.javaClass.getMethod("intercept", Interceptor.Chain::class.java).declaringClass.name
+			!declaring.startsWith("org.koitharu.kotatsu.parsers.core.") &&
+				declaring != "org.koitharu.kotatsu.parsers.MangaParser"
+		}.getOrDefault(true)
+	}
+
 	override fun intercept(chain: Interceptor.Chain): Response = parser.intercept(chain)
 
 	override suspend fun getList(offset: Int, order: SortOrder?, filter: MangaListFilter?): List<Manga> {

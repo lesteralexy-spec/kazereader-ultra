@@ -6,58 +6,44 @@ class AlphanumComparator : Comparator<String> {
 		if (s1 == null || s2 == null) {
 			return 0
 		}
-		var thisMarker = 0
-		var thatMarker = 0
-		val s1Length = s1.length
-		val s2Length = s2.length
-		while (thisMarker < s1Length && thatMarker < s2Length) {
-			val thisChunk = getChunk(s1, s1Length, thisMarker)
-			thisMarker += thisChunk.length
-			val thatChunk = getChunk(s2, s2Length, thatMarker)
-			thatMarker += thatChunk.length
-			// If both chunks contain numeric characters, sort them numerically
-			var result: Int
-			if (thisChunk[0].isDigit() && thatChunk[0].isDigit()) { // Simple chunk comparison by length.
-				val thisChunkLength = thisChunk.length
-				result = thisChunkLength - thatChunk.length
-				// If equal, the first different number counts
-				if (result == 0) {
-					for (i in 0 until thisChunkLength) {
-						result = thisChunk[i] - thatChunk[i]
-						if (result != 0) {
-							return result
-						}
-					}
+		val len1 = s1.length
+		val len2 = s2.length
+		var i1 = 0
+		var i2 = 0
+		while (i1 < len1 && i2 < len2) {
+			val c1 = s1[i1]
+			val c2 = s2[i2]
+			if (c1.isDigit() && c2.isDigit()) {
+				val end1 = scanDigitsEnd(s1, len1, i1)
+				val end2 = scanDigitsEnd(s2, len2, i2)
+				val chunkLen1 = end1 - i1
+				val chunkLen2 = end2 - i2
+				if (chunkLen1 != chunkLen2) {
+					return chunkLen1 - chunkLen2
 				}
+				var k = 0
+				while (k < chunkLen1) {
+					val diff = s1[i1 + k] - s2[i2 + k]
+					if (diff != 0) return diff
+					k++
+				}
+				i1 = end1
+				i2 = end2
 			} else {
-				result = thisChunk.compareTo(thatChunk)
+				val diff = c1 - c2
+				if (diff != 0) return diff
+				i1++
+				i2++
 			}
-			if (result != 0) return result
 		}
-		return s1Length - s2Length
+		return len1 - len2
 	}
 
-	private fun getChunk(s: String, slength: Int, cmarker: Int): String {
-		var marker = cmarker
-		val chunk = StringBuilder()
-		var c = s[marker]
-		chunk.append(c)
-		marker++
-		if (c.isDigit()) {
-			while (marker < slength) {
-				c = s[marker]
-				if (!c.isDigit()) break
-				chunk.append(c)
-				marker++
-			}
-		} else {
-			while (marker < slength) {
-				c = s[marker]
-				if (c.isDigit()) break
-				chunk.append(c)
-				marker++
-			}
+	private fun scanDigitsEnd(s: String, len: Int, start: Int): Int {
+		var i = start + 1
+		while (i < len && s[i].isDigit()) {
+			i++
 		}
-		return chunk.toString()
+		return i
 	}
 }
