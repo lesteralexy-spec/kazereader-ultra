@@ -12,7 +12,7 @@
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
 		android:layout_gravity="center"
-		android:alpha="0.10"
+		android:alpha="0.035"
 		android:clickable="false"
 		android:focusable="false"
 		android:gravity="center"
@@ -55,9 +55,16 @@
 			android:id="@+id/search_bar"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
+			android:layout_marginHorizontal="14dp"
+			android:layout_marginTop="6dp"
+			android:layout_marginBottom="6dp"
 			android:hint="@string/search_manga"
+			app:backgroundTint="?attr/colorSurfaceContainerHigh"
+			app:elevation="0dp"
 			app:forceDefaultNavigationOnClickListener="true"
-			app:layout_scrollFlags="scroll|enterAlways|snap" />
+			app:layout_scrollFlags="scroll|enterAlways|snap"
+			app:strokeColor="?attr/colorOutlineVariant"
+			app:strokeWidth="1dp" />
 
 	</com.google.android.material.appbar.AppBarLayout>
 
@@ -85,8 +92,11 @@
 		android:layout_height="wrap_content"
 		android:layout_marginHorizontal="16dp"
 		android:text="@string/_continue"
+		android:textColor="?attr/colorOnPrimary"
 		android:visibility="gone"
+		app:backgroundTint="?attr/colorPrimary"
 		app:icon="@drawable/ic_read"
+		app:iconTint="?attr/colorOnPrimary"
 		app:layout_anchor="@id/bottomNav"
 		app:layout_anchorGravity="top|end"
 		app:layout_behavior="io.github.landwarderer.futon.main.ui.MainActionButtonBehavior"

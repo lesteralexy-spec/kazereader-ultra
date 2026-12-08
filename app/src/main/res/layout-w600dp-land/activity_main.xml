@@ -32,7 +32,7 @@
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
 			android:layout_gravity="center"
-			android:alpha="0.10"
+			android:alpha="0.035"
 			android:clickable="false"
 			android:focusable="false"
 			android:gravity="center"
@@ -94,7 +94,11 @@
 					android:layout_gravity="center_vertical|end"
 					android:hint="@string/search_manga"
 					app:adaptiveMaxWidthEnabled="true"
-					app:forceDefaultNavigationOnClickListener="true" />
+					app:backgroundTint="?attr/colorSurfaceContainerHigh"
+					app:elevation="0dp"
+					app:forceDefaultNavigationOnClickListener="true"
+					app:strokeColor="?attr/colorOutlineVariant"
+					app:strokeWidth="1dp" />
 
 			</FrameLayout>
 

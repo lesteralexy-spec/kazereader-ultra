@@ -552,7 +552,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			return
 		}
 		tv.isVisible = true
-		tv.alpha = 0.10f
+		tv.alpha = 0.035f
 		val isNovel = viewModel.appMode.value.isNovel
 		tv.text = if (isNovel) "ラ\nノ\nベ" else "漫\n画"
 		font.fontAssetPath?.let { assetPath ->

@@ -125,13 +125,13 @@
 	<style name="Widget.Futon.DotIndicator" parent="" />
 
 	<style name="Widget.Futon.BadgeView" parent="">
-		<item name="android:textColor">@macro/m3_comp_badge_large_label_text_color</item>
+		<item name="android:textColor">?attr/colorOnPrimary</item>
 		<item name="android:minWidth">@dimen/m3_badge_with_text_size</item>
 		<item name="android:minHeight">@dimen/m3_badge_with_text_size</item>
 		<item name="android:textAppearance">@macro/m3_comp_badge_large_label_text_type</item>
 		<item name="android:gravity">center</item>
 		<item name="shapeAppearance">@style/ShapeAppearance.M3.Comp.Badge.Shape</item>
-		<item name="backgroundColor">?attr/colorError</item>
+		<item name="backgroundColor">?attr/colorPrimary</item>
 		<item name="android:elegantTextHeight">false</item>
 		<item name="singleLine">true</item>
 		<item name="android:outlineProvider">background</item>
@@ -168,23 +168,25 @@
 	</style>
 
 	<style name="Widget.Futon.ExploreButton" parent="Widget.Material3.Button.ElevatedButton.Icon">
-		<item name="android:minHeight">56dp</item>
+		<item name="android:minHeight">54dp</item>
 		<item name="android:singleLine">true</item>
-		<item name="shapeAppearance">?shapeAppearanceCornerExtraLarge</item>
+		<item name="shapeAppearance">?shapeAppearanceCornerLarge</item>
 		<item name="android:ellipsize">marquee</item>
 		<item name="android:marqueeRepeatLimit">marquee_forever</item>
-		<item name="iconSize">22dp</item>
-		<item name="iconPadding">16dp</item>
+		<item name="iconSize">20dp</item>
+		<item name="iconPadding">14dp</item>
 		<item name="iconGravity">start</item>
 		<item name="iconTint">?attr/colorPrimary</item>
-		<item name="android:textColor">?attr/colorPrimary</item>
+		<item name="android:textColor">?attr/colorOnSurface</item>
 		<item name="android:insetTop">2dp</item>
 		<item name="android:insetBottom">2dp</item>
 		<item name="android:gravity">start|center_vertical</item>
-		<item name="backgroundTint">?attr/colorSurfaceContainerHigh</item>
-		<!-- Hack. Removing shadow. For AMOLED -->
+		<item name="backgroundTint">?attr/colorSurfaceContainer</item>
+		<item name="strokeColor">?attr/colorOutlineVariant</item>
+		<item name="strokeWidth">1dp</item>
+		<!-- Clean flat obsidian look without muddy drop shadow -->
 		<item name="android:outlineProvider">none</item>
-		<item name="elevation">24dp</item>
+		<item name="elevation">0dp</item>
 	</style>
 
 	<style name="Widget.Futon.ExploreButton.SplitStart" parent="Widget.Futon.ExploreButton">
@@ -269,7 +271,7 @@
 	<!-- Shapes -->
 
 	<style name="ShapeAppearanceOverlay.Futon.Cover" parent="">
-		<item name="cornerSize">12dp</item>
+		<item name="cornerSize">14dp</item>
 	</style>
 
 	<style name="ShapeAppearanceOverlay.Futon.Cover.Medium" parent="">

@@ -910,7 +910,10 @@
     <string name="reader_multitask">Open reader in a separate task</string>
     <string name="reader_multitask_summary">Allows you to keep multiple readers with different manga open at the same time</string>
     <string name="theme_name_itsuka">Itsuka</string>
-    <string name="theme_name_totoro">Totoro</string>
+    <string name="theme_name_totoro">Midnight Crimson</string>
+    <string name="rust_core_engine">Rust Native Core Engine</string>
+    <string name="rust_core_active_summary">ACTIVE · %1$s (%2$s · 16 KB ELF · Zero-GC JNI)</string>
+    <string name="rust_core_fallback_summary">Fallback JVM mode (native library unavailable)</string>
     <string name="book_effect">Yellowish background (blue filter)</string>
     <string name="local_storage_cleanup">Local storage cleanup</string>
     <string name="packup_creation_failed">Failed to create backup</string>

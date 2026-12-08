@@ -109,7 +109,11 @@ class DynamicItemSizeResolver(
 			}
 			if (textAppearanceResId != prevTextAppearance) {
 				prevTextAppearance = textAppearanceResId
+				val preservedColors = textColors
 				TextViewCompat.setTextAppearance(this, textAppearanceResId)
+				if (preservedColors != null) {
+					setTextColor(preservedColors)
+				}
 				requestLayout()
 			}
 		}

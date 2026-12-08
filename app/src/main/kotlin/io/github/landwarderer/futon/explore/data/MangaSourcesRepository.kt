@@ -158,11 +158,20 @@ class MangaSourcesRepository @Inject constructor(
 		}
 
 		if (locale != null) {
-			sources.retainAll { 
+			val matchesLocale: (String?) -> Boolean = { sourceLocale ->
+				if (locale.isEmpty()) {
+					sourceLocale.isNullOrEmpty() || sourceLocale.equals("all", ignoreCase = true)
+				} else {
+					sourceLocale == locale ||
+						sourceLocale.isNullOrEmpty() ||
+						sourceLocale.equals("all", ignoreCase = true)
+				}
+			}
+			sources.retainAll {
 				when (it) {
-					is ParserMangaSource -> it.locale == locale
-					is NovelParserSource -> it.locale == locale
-					is io.github.landwarderer.futon.mihon.parsers.model.ContentSource -> it.locale == locale
+					is ParserMangaSource -> matchesLocale(it.locale)
+					is NovelParserSource -> matchesLocale(it.locale)
+					is io.github.landwarderer.futon.mihon.parsers.model.ContentSource -> matchesLocale(it.locale)
 					else -> true
 				}
 			}
@@ -427,13 +436,23 @@ class MangaSourcesRepository @Inject constructor(
 		val enabledNames = dao.findAllEnabledNames()
 		val hasEnabledManga = allMangaSources.any { it.name in enabledNames }
 		if (!hasEnabledManga) {
-			val defaultLocales = setOf(java.util.Locale.getDefault().language, "en", "all")
+			val defaultLocales = setOf(java.util.Locale.getDefault().language, "en", "all", "")
 			val defaultMangaSources = allMangaSources.filter {
 				it.locale in defaultLocales && it.contentType == ContentType.MANGA && !it.isBroken
 			}.take(15)
 			for (s in defaultMangaSources) {
 				dao.setEnabled(s.name, true)
 			}
+		}
+
+		// Enable Hitomi.La out of the box once (fresh install & v12 upgrade) when NSFW is allowed
+		if (!settings.isHitomiDefaultSeeded) {
+			if (!settings.isNsfwContentDisabled) {
+				allMangaSources.find { it.name == "HITOMILA" && !it.isBroken }?.let { hitomi ->
+					dao.setEnabled(hitomi.name, true)
+				}
+			}
+			settings.isHitomiDefaultSeeded = true
 		}
 
 		updateMihonTitles()

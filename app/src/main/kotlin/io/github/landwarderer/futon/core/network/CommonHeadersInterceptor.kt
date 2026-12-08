@@ -69,6 +69,8 @@ class CommonHeadersInterceptor @Inject constructor(
 			if (domain != null) {
 				val idn = IDN.toASCII(domain)
 				headersBuilder.trySet(CommonHeaders.REFERER, "https://$idn/")
+			} else if (request.url.host.endsWith("gold-usergeneratedcontent.net", ignoreCase = true)) {
+				headersBuilder.trySet(CommonHeaders.REFERER, "https://hitomi.la/")
 			}
 		}
 		val newRequest = request.newBuilder().headers(headersBuilder.build()).build()

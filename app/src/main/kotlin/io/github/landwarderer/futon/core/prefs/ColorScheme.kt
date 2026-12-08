@@ -30,11 +30,7 @@ enum class ColorScheme(
 	companion object {
 
 		val default: ColorScheme
-			get() = if (DynamicColors.isDynamicColorAvailable()) {
-				MONET
-			} else {
-				DEFAULT
-			}
+			get() = DEFAULT
 
 		fun getAvailableList(includeCustom: Boolean = false): List<ColorScheme> {
 			val list = ColorScheme.entries.toMutableList()

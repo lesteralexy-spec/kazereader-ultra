@@ -105,7 +105,7 @@ class AppSettings internal constructor(
 
 	val theme: Int
 		get() = prefs.getString(KEY_THEME, null)?.toIntOrNull()
-			?: AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+			?: AppCompatDelegate.MODE_NIGHT_YES
 
 	val colorScheme: ColorScheme
 		get() = prefs.getEnumValue(KEY_COLOR_THEME, ColorScheme.default)
@@ -201,9 +201,12 @@ class AppSettings internal constructor(
 		set(value) = prefs.edit { putEnumValue(KEY_LIST_MODE_FAVORITES, value) }
 
 	var isNsfwContentDisabled: Boolean
-		get() = prefs.getBoolean(KEY_DISABLE_NSFW, true)
-		
+		get() = prefs.getBoolean(KEY_DISABLE_NSFW, false)
 		set(value) = prefs.edit { putBoolean(KEY_DISABLE_NSFW, value) }
+
+	var isHitomiDefaultSeeded: Boolean
+		get() = prefs.getBoolean(KEY_HITOMI_DEFAULT_SEEDED, false)
+		set(value) = prefs.edit { putBoolean(KEY_HITOMI_DEFAULT_SEEDED, value) }
 
 	var appLocales: LocaleListCompat
 		get() {
@@ -1108,6 +1111,8 @@ class AppSettings internal constructor(
 		const val KEY_LOCAL_MANGA_DIRS = "local_manga_dirs"
 		const val KEY_LOCAL_NOVEL_DIRS = "local_novel_dirs"
 		const val KEY_DISABLE_NSFW = "no_nsfw"
+		const val KEY_HITOMI_DEFAULT_SEEDED = "hitomi_default_seeded_v12"
+		const val KEY_RUST_CORE_STATUS = "rust_core_status"
 		const val KEY_RELATED_MANGA = "related_manga"
 		const val KEY_APP_MODE = "app_mode"
 		const val KEY_HOME_BACKGROUND_FONT = "home_background_font"

@@ -9,6 +9,11 @@
 		android:persistent="false" />
 
 	<Preference
+		android:key="rust_core_status"
+		android:persistent="false"
+		android:title="@string/rust_core_engine" />
+
+	<Preference
 		android:key="about_onboarding"
 		android:persistent="false"
 		android:summary="@string/about_onboarding_summary"

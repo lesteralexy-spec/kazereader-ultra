@@ -10,16 +10,26 @@ import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import androidx.annotation.ColorInt
 import androidx.annotation.FloatRange
+import androidx.core.graphics.ColorUtils
 import kotlin.math.hypot
 
-/** A floating capsule, or a stitched cushion with tufting buttons. */
+/** A floating translucent glass capsule, or a stitched cushion with tufting buttons. */
 class DockBackgroundDrawable(
 	@ColorInt color: Int,
 ) : Drawable() {
 
 	private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+	private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+		style = Paint.Style.STROKE
+		this.color = 0
+	}
 	private val path = Path()
+	private val rimPath = Path()
 	private val capsule = RectF()
+	private val rimRect = RectF()
+	private var fillBaseAlpha = GLASS_FILL_ALPHA
+	private var rimBaseAlpha = GLASS_RIM_ALPHA
+	private var drawableAlpha = 255
 
 	private var isCushion = false
 	private var unit = 1f
@@ -46,6 +56,16 @@ class DockBackgroundDrawable(
 			return
 		}
 		capsule.set(left, top, right, bottom)
+		rebuildPath()
+		invalidateSelf()
+	}
+
+	/** Configures translucent glass capsule fill and crisp 1dp rim stroke. */
+	fun setGlassStyle(@ColorInt fillColor: Int, @ColorInt rimColor: Int, density: Float) {
+		unit = density
+		paint.color = ColorUtils.setAlphaComponent(fillColor, (fillBaseAlpha * drawableAlpha) / 255)
+		rimPaint.color = ColorUtils.setAlphaComponent(rimColor, (rimBaseAlpha * drawableAlpha) / 255)
+		rimPaint.strokeWidth = GLASS_RIM_WIDTH_DP * density
 		rebuildPath()
 		invalidateSelf()
 	}
@@ -111,6 +131,9 @@ class DockBackgroundDrawable(
 	override fun draw(canvas: Canvas) {
 		canvas.drawPath(path, paint)
 		if (!isCushion) {
+			if (rimPaint.alpha > 0 && !rimPath.isEmpty) {
+				canvas.drawPath(rimPath, rimPaint)
+			}
 			return
 		}
 		canvas.drawPath(stitchPath, threadPaint)
@@ -134,13 +157,15 @@ class DockBackgroundDrawable(
 	}
 
 	override fun setAlpha(alpha: Int) {
-		paint.alpha = alpha
+		drawableAlpha = alpha
+		paint.alpha = (fillBaseAlpha * alpha) / 255
+		rimPaint.alpha = (rimBaseAlpha * alpha) / 255
 		threadPaint.alpha = alpha
 		invalidateSelf()
 	}
 
 	override fun setColorFilter(colorFilter: ColorFilter?) {
-		for (p in arrayOf(paint, threadPaint, ringPaint, tuftPaint, puckerPaint)) {
+		for (p in arrayOf(paint, rimPaint, threadPaint, ringPaint, tuftPaint, puckerPaint)) {
 			p.colorFilter = colorFilter
 		}
 		invalidateSelf()
@@ -151,6 +176,7 @@ class DockBackgroundDrawable(
 
 	private fun rebuildPath() {
 		path.reset()
+		rimPath.reset()
 		stitchPath.reset()
 		if (capsule.isEmpty) {
 			return
@@ -169,6 +195,17 @@ class DockBackgroundDrawable(
 		}
 		val radius = capsule.height() / 2f
 		path.addRoundRect(capsule, radius, radius, Path.Direction.CW)
+		val halfStroke = rimPaint.strokeWidth / 2f
+		rimRect.set(
+			capsule.left + halfStroke,
+			capsule.top + halfStroke,
+			capsule.right - halfStroke,
+			capsule.bottom - halfStroke,
+		)
+		if (!rimRect.isEmpty) {
+			val rimRadius = rimRect.height() / 2f
+			rimPath.addRoundRect(rimRect, rimRadius, rimRadius, Path.Direction.CW)
+		}
 	}
 
 	/** A capsule whose long sides dip inwards a little, like a stuffed cushion pulled in at the seams. */
@@ -184,6 +221,11 @@ class DockBackgroundDrawable(
 	}
 
 	private companion object {
+
+		/** Translucent obsidian capsule opacity (~92%) & luminous hairline rim. */
+		const val GLASS_FILL_ALPHA = 235
+		const val GLASS_RIM_ALPHA = 170
+		const val GLASS_RIM_WIDTH_DP = 1f
 
 		/** How far the cushion's long sides dip in, as a share of its height. */
 		const val CUSHION_SAG = 0.04f

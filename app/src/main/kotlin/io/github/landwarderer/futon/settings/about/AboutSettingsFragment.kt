@@ -1,5 +1,6 @@
 package io.github.landwarderer.futon.settings.about
 
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -15,6 +16,7 @@ import io.github.landwarderer.futon.BuildConfig
 import io.github.landwarderer.futon.R
 import io.github.landwarderer.futon.core.nav.router
 import io.github.landwarderer.futon.core.prefs.AppSettings
+import io.github.landwarderer.futon.core.rust.KazeNativeCore
 import io.github.landwarderer.futon.core.ui.BasePreferenceFragment
 import nl.dionsegijn.konfetti.core.models.Shape
 import nl.dionsegijn.konfetti.xml.KonfettiView
@@ -32,6 +34,14 @@ class AboutSettingsFragment : BasePreferenceFragment(R.string.about) {
 		addPreferencesFromResource(R.xml.pref_about)
 		findPreference<Preference>(AppSettings.KEY_APP_VERSION)?.run {
 			title = getString(R.string.app_version, BuildConfig.VERSION_NAME)
+		}
+		findPreference<Preference>(AppSettings.KEY_RUST_CORE_STATUS)?.run {
+			val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
+			summary = if (KazeNativeCore.isLoaded) {
+				getString(R.string.rust_core_active_summary, KazeNativeCore.getEngineVersion(), abi)
+			} else {
+				getString(R.string.rust_core_fallback_summary)
+			}
 		}
 	}
 
@@ -77,6 +87,20 @@ class AboutSettingsFragment : BasePreferenceFragment(R.string.about) {
 					versionClickCount = 0
 					triggerEasterEgg()
 				}
+				true
+			}
+
+			AppSettings.KEY_RUST_CORE_STATUS -> {
+				val message = if (KazeNativeCore.isLoaded) {
+					val t0 = System.nanoTime()
+					val hash = KazeNativeCore.blake3Hex("KazeReader-Ultra-Rust-JNI".toByteArray())?.take(12) ?: "err"
+					val sorted = KazeNativeCore.naturalSortOrder(arrayOf("Ch. 10", "Ch. 2", "Ch. 1"))?.joinToString(",") ?: "err"
+					val elapsedUs = (System.nanoTime() - t0) / 1_000L
+					"Rust JNI Verified (${elapsedUs}µs) · ${KazeNativeCore.getEngineVersion()} · BLAKE3=$hash · sort=[$sorted]"
+				} else {
+					"Rust native library not loaded (JVM fallback active)"
+				}
+				Snackbar.make(listView, message, Snackbar.LENGTH_LONG).show()
 				true
 			}
 

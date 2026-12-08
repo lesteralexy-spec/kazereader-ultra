@@ -28,7 +28,11 @@ class StaticItemSizeResolver(
 			}
 		}
 		if (textView != null) {
+			val preservedColors = textView.textColors
 			TextViewCompat.setTextAppearance(textView, textAppearanceResId)
+			if (preservedColors != null) {
+				textView.setTextColor(preservedColors)
+			}
 		}
 		view.updateLayoutParams {
 			width = cellWidth

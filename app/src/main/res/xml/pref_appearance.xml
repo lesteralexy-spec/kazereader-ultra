@@ -24,7 +24,7 @@
         android:summary="@string/custom_themes_none" />
 
     <ListPreference
-        android:defaultValue="-1"
+        android:defaultValue="2"
         android:entries="@array/themes"
         android:entryValues="@array/values_theme"
         android:key="theme"

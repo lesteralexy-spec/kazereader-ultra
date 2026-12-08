@@ -232,7 +232,11 @@ class SlidingBottomNavigationView @JvmOverloads constructor(
 			else -> 0f
 		}
 		setPadding(paddingLeft, roomAbove?.let { px(it + DOCK_TOP_SPARE_DP) } ?: 0, paddingRight, paddingBottom)
-		dockDrawable.setCushion(isTufted, context.getThemeColor(materialR.attr.colorOutlineVariant), density)
+		val surfaceFill = context.getThemeColor(materialR.attr.colorSurfaceContainer)
+		val rimColor = context.getThemeColor(materialR.attr.colorOutlineVariant)
+		dockDrawable.setGlassStyle(surfaceFill, rimColor, density)
+		dockDrawable.setCushion(isTufted, rimColor, density)
+		applyMidnightIndicatorStyle()
 		with(continueButton) {
 			iconSize = when (dockStyle) {
 				DockStyle.BESIDE -> px(if (compact) COMPACT_BESIDE_ICON_DP else BESIDE_ICON_DP)
@@ -248,6 +252,20 @@ class SlidingBottomNavigationView @JvmOverloads constructor(
 		getChildAt(0).requestLayout()
 		applyDockProgress(continueProgress)
 		requestLayout()
+	}
+
+	/** Applies translucent crimson active pill and crisp selected/unselected icon & label tints. */
+	private fun applyMidnightIndicatorStyle() {
+		val primary = context.getThemeColor(appcompatR.attr.colorPrimary)
+		val muted = context.getThemeColor(materialR.attr.colorOnSurfaceVariant)
+		val states = arrayOf(
+			intArrayOf(android.R.attr.state_checked),
+			intArrayOf(),
+		)
+		val tintList = ColorStateList(states, intArrayOf(primary, muted))
+		itemIconTintList = tintList
+		itemTextColor = tintList
+		itemActiveIndicatorColor = ColorStateList.valueOf(ColorUtils.setAlphaComponent(primary, 46))
 	}
 
 	/** A dashed ring of thread just inside the edge, so the cushion's button looks sewn on. */
@@ -266,19 +284,19 @@ class SlidingBottomNavigationView @JvmOverloads constructor(
 		return InsetDrawable(ring, (TUFT_STITCH_INSET_DP * density).toInt())
 	}
 
-	/** Beside the dock the button takes the dock's colour; merged it takes the History highlight's, as one pill. */
+	/** Beside the dock the button takes the vibrant crimson accent; merged it blends with the active highlight. */
 	private fun applyButtonColors() {
 		val (background, content) = when (dockStyle) {
-			DockStyle.TUFTED, DockStyle.CLASSIC -> ColorStateList.valueOf(context.getThemeColor(materialR.attr.colorPrimaryContainer)) to
-				context.getThemeColor(materialR.attr.colorOnPrimaryContainer)
+			DockStyle.TUFTED, DockStyle.CLASSIC -> ColorStateList.valueOf(context.getThemeColor(appcompatR.attr.colorPrimary)) to
+				context.getThemeColor(materialR.attr.colorOnPrimary)
 
-			DockStyle.BESIDE -> ColorStateList.valueOf(context.getThemeColor(materialR.attr.colorSurfaceContainer)) to
-				context.getThemeColor(appcompatR.attr.colorPrimary)
+			DockStyle.BESIDE -> ColorStateList.valueOf(context.getThemeColor(appcompatR.attr.colorPrimary)) to
+				context.getThemeColor(materialR.attr.colorOnPrimary)
 
 			DockStyle.MERGED -> (
 				itemActiveIndicatorColor
-					?: ColorStateList.valueOf(context.getThemeColor(materialR.attr.colorSecondaryContainer))
-				) to context.getThemeColor(materialR.attr.colorOnSecondaryContainer)
+					?: ColorStateList.valueOf(context.getThemeColor(materialR.attr.colorPrimaryContainer))
+				) to context.getThemeColor(appcompatR.attr.colorPrimary)
 		}
 		with(continueButton) {
 			backgroundTintList = background
