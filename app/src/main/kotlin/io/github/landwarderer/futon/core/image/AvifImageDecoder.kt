@@ -90,7 +90,21 @@ class AvifImageDecoder(
 		override fun hashCode() = javaClass.hashCode()
 
 		private fun isApplicable(result: SourceFetchResult): Boolean {
-			return result.mimeType == "image/avif"
+			if (result.mimeType.equals("image/avif", ignoreCase = true)) {
+				return true
+			}
+			return runCatching {
+				val peek = result.source.source().peek()
+				if (!peek.request(12)) return false
+				val header = peek.buffer.copy().readByteArray(12)
+				header[4] == 'f'.code.toByte() &&
+					header[5] == 't'.code.toByte() &&
+					header[6] == 'y'.code.toByte() &&
+					header[7] == 'p'.code.toByte() && (
+					(header[8] == 'a'.code.toByte() && header[9] == 'v'.code.toByte() && header[10] == 'i'.code.toByte() && (header[11] == 'f'.code.toByte() || header[11] == 's'.code.toByte())) ||
+						(header[8] == 'm'.code.toByte() && header[9] == 'i'.code.toByte() && header[10] == 'f'.code.toByte() && header[11] == '1'.code.toByte())
+					)
+			}.getOrDefault(false)
 		}
 	}
 }

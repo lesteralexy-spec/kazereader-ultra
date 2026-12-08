@@ -445,14 +445,16 @@ class MangaSourcesRepository @Inject constructor(
 			}
 		}
 
-		// Enable Hitomi.La out of the box once (fresh install & v12 upgrade) when NSFW is allowed
-		if (!settings.isHitomiDefaultSeeded) {
+		// Enable & pin Hitomi.La out of the box once (fresh install & v13 upgrade) when NSFW is allowed
+		if (!settings.isHitomiPinnedV13) {
 			if (!settings.isNsfwContentDisabled) {
 				allMangaSources.find { it.name == "HITOMILA" && !it.isBroken }?.let { hitomi ->
 					dao.setEnabled(hitomi.name, true)
+					dao.setPinned(hitomi.name, true)
 				}
 			}
 			settings.isHitomiDefaultSeeded = true
+			settings.isHitomiPinnedV13 = true
 		}
 
 		updateMihonTitles()

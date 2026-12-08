@@ -130,9 +130,22 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(ActivityMainBinding.inflate(layoutInflater))
-		setSupportActionBar(viewBinding.searchBar)
+		setSupportActionBar(viewBinding.kazeToolbar ?: viewBinding.searchBar)
+		supportActionBar?.setDisplayShowTitleEnabled(false)
 		updateHomeWatermark()
 		updateSearchHints()
+
+		viewBinding.buttonKazeSearch?.setOnClickListener {
+			it.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+			viewBinding.searchView.show()
+		}
+		viewBinding.badgeRustEngine?.apply {
+			isVisible = io.github.landwarderer.futon.core.rust.KazeNativeCore.isLoaded
+			setOnClickListener {
+				it.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+				router.openAboutSettings()
+			}
+		}
 
 		viewBinding.fab?.setOnClickListener(this)
 		viewBinding.bottomNav?.continueButton?.setOnClickListener(this)
@@ -141,7 +154,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		viewBinding.bottomNav?.isBesideOnRight = settings.isDockBesideRight
 		viewBinding.navRail?.headerView?.findViewById<View>(R.id.railFab)?.setOnClickListener(this)
 		fadingAppbarMediator =
-			FadingAppbarMediator(viewBinding.appbar, viewBinding.layoutSearch ?: viewBinding.searchBar)
+			FadingAppbarMediator(
+				viewBinding.appbar,
+				viewBinding.kazeHeader ?: viewBinding.layoutSearch ?: viewBinding.searchBar,
+			)
 
 		navigationDelegate = MainNavigationDelegate(
 			navBar = checkNotNull(bottomNav ?: viewBinding.navRail),
@@ -152,6 +168,16 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		navigationDelegate.onCreate(this, savedInstanceState)
 		viewBinding.textViewTitle?.let { tv ->
 			navigationDelegate.observeTitle().observe(this) { tv.text = it }
+		}
+		viewBinding.textViewKazeBrand?.let { brand ->
+			navigationDelegate.observeTitle().observe(this) { tabTitle ->
+				val label = tabTitle?.toString().orEmpty()
+				brand.text = if (label.isBlank() || label.equals(getString(R.string.home), ignoreCase = true)) {
+					"Kaze"
+				} else {
+					label
+				}
+			}
 		}
 
 		addMenuProvider(MainMenuProvider(router, viewModel))
@@ -230,6 +256,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	override fun onFragmentChanged(fragment: Fragment, fromUser: Boolean) {
 		adjustFabVisibility(topFragment = fragment)
 		adjustAppbar(topFragment = fragment)
+		viewBinding.textViewWatermark?.isVisible = fragment !is io.github.landwarderer.futon.home.ui.KazeHomeFragment &&
+			viewModel.homeBackgroundFont.value != HomeBackgroundFont.NONE
 		// The search bar is shared by every section, so tell it which one it now belongs to: on History
 		// and Favourites it can narrow to that screen instead of suggesting across the whole library.
 		searchSuggestionViewModel.setScope(
@@ -305,7 +333,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		super.onSupportActionModeStarted(mode)
 		adjustFabVisibility()
 		bottomNav?.hide()
-		(viewBinding.layoutSearch ?: viewBinding.searchBar).isInvisible = true
+		(viewBinding.kazeHeader ?: viewBinding.layoutSearch ?: viewBinding.searchBar).isInvisible = true
 		updateContainerBottomMargin()
 	}
 
@@ -313,7 +341,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		super.onSupportActionModeFinished(mode)
 		adjustFabVisibility()
 		bottomNav?.show()
-		(viewBinding.layoutSearch ?: viewBinding.searchBar).isInvisible = false
+		(viewBinding.kazeHeader ?: viewBinding.layoutSearch ?: viewBinding.searchBar).isInvisible = false
 		updateContainerBottomMargin()
 	}
 
@@ -547,7 +575,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	private fun updateHomeWatermark() {
 		val tv = viewBinding.textViewWatermark ?: return
 		val font = viewModel.homeBackgroundFont.value
-		if (font == HomeBackgroundFont.NONE) {
+		val isKazeHome = ::navigationDelegate.isInitialized &&
+			navigationDelegate.primaryFragment is io.github.landwarderer.futon.home.ui.KazeHomeFragment
+		if (font == HomeBackgroundFont.NONE || isKazeHome) {
 			tv.isVisible = false
 			return
 		}
@@ -580,12 +610,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		if (supportFragmentManager.fragments.any { it is DialogFragment && it.isVisible }) {
 			return
 		}
-		viewBinding.searchBar.post {
+		val toolbarHost: View = viewBinding.kazeToolbar ?: viewBinding.searchBar
+		toolbarHost.post {
 			if (isFinishing || isDestroyed) return@post
 			if (settings.isModeSwitcherSpotlightShown) return@post
-			val target = viewBinding.searchBar.findViewById<View>(R.id.action_app_mode)
+			val target = toolbarHost.findViewById<View>(R.id.action_app_mode)
 			if (target == null) {
-				viewBinding.searchBar.postDelayed({
+				toolbarHost.postDelayed({
 					checkAndShowModeSwitcherSpotlight()
 				}, 300)
 				return@post

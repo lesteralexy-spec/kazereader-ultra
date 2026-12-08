@@ -13,17 +13,23 @@ class HitomiAndThemeDefaultsTest {
 
 	@Test
 	fun hitomiLaSourceExistsAndIsHealthyInParsersBundle() {
-		val hitomi = getActiveParsersBundle().findSource("HITOMILA")
+		val bundle = getActiveParsersBundle()
+		val hitomi = bundle.findSource("HITOMILA")
 		assertNotNull("HITOMILA source must be registered in active ParsersBundle", hitomi)
 		requireNotNull(hitomi)
 		assertEquals("Hitomi.La", hitomi.title)
 		assertEquals(ContentType.HENTAI, hitomi.contentType)
 		assertFalse("HITOMILA must not be marked broken", hitomi.isBroken)
+		assertEquals("7106b015db", bundle.revision)
 	}
 
 	@Test
-	fun defaultColorSchemeIsMidnightCrimson() {
+	fun defaultColorSchemeIsMidnightCrimsonAndHomeIsFirstTab() {
 		assertEquals(ColorScheme.DEFAULT, ColorScheme.default)
+		assertEquals(
+			io.github.landwarderer.futon.core.prefs.NavItem.HOME,
+			io.github.landwarderer.futon.core.prefs.NavItem.entries.first(),
+		)
 	}
 
 	@Test

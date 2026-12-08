@@ -285,6 +285,15 @@ class AppRouter private constructor(
 
     fun openSettings() = startActivity(SettingsActivity::class.java)
 
+    fun openAboutSettings() {
+        val ctx = contextOrNull() ?: return
+        startActivity(
+            Intent(ctx, SettingsActivity::class.java)
+                .setAction(Intent.ACTION_VIEW)
+                .setData("futon://about".toUri()),
+        )
+    }
+
     fun openReaderSettings() {
         startActivity(readerSettingsIntent(contextOrNull() ?: return))
     }

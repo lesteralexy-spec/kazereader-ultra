@@ -51,20 +51,82 @@
 			android:fitsSystemWindows="true"
 			app:layout_scrollFlags="scroll|enterAlways|snap" />
 
+		<LinearLayout
+			android:id="@+id/kaze_header"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:gravity="center_vertical"
+			android:orientation="horizontal"
+			android:paddingStart="18dp"
+			android:paddingTop="8dp"
+			android:paddingEnd="12dp"
+			android:paddingBottom="6dp"
+			app:layout_scrollFlags="scroll|enterAlways|snap">
+
+			<TextView
+				android:id="@+id/textView_kaze_brand"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:fontFamily="sans-serif-black"
+				android:letterSpacing="-0.03"
+				android:singleLine="true"
+				android:text="Kaze"
+				android:textColor="?attr/colorOnSurface"
+				android:textSize="23sp" />
+
+			<TextView
+				android:id="@+id/badge_rust_engine"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_marginStart="8dp"
+				android:background="@drawable/bg_kaze_rust_pill"
+				android:clickable="true"
+				android:focusable="true"
+				android:fontFamily="sans-serif-medium"
+				android:letterSpacing="0.06"
+				android:paddingHorizontal="8dp"
+				android:paddingVertical="3dp"
+				android:singleLine="true"
+				android:text="⚡ RUST"
+				android:textColor="?attr/colorPrimary"
+				android:textSize="10sp" />
+
+			<View
+				android:layout_width="0dp"
+				android:layout_height="1dp"
+				android:layout_weight="1" />
+
+			<ImageButton
+				android:id="@+id/button_kaze_search"
+				android:layout_width="40dp"
+				android:layout_height="40dp"
+				android:layout_marginEnd="4dp"
+				android:background="@drawable/bg_kaze_icon_btn"
+				android:contentDescription="@string/search"
+				android:padding="9dp"
+				android:scaleType="centerInside"
+				android:src="@drawable/ic_kaze_search" />
+
+			<com.google.android.material.appbar.MaterialToolbar
+				android:id="@+id/kaze_toolbar"
+				android:layout_width="wrap_content"
+				android:layout_height="44dp"
+				android:background="@android:color/transparent"
+				android:minHeight="44dp"
+				app:contentInsetEnd="0dp"
+				app:contentInsetStart="0dp" />
+
+		</LinearLayout>
+
 		<com.google.android.material.search.SearchBar
 			android:id="@+id/search_bar"
 			android:layout_width="match_parent"
-			android:layout_height="wrap_content"
-			android:layout_marginHorizontal="14dp"
-			android:layout_marginTop="6dp"
-			android:layout_marginBottom="6dp"
+			android:layout_height="1dp"
+			android:alpha="0"
 			android:hint="@string/search_manga"
-			app:backgroundTint="?attr/colorSurfaceContainerHigh"
+			android:visibility="gone"
 			app:elevation="0dp"
-			app:forceDefaultNavigationOnClickListener="true"
-			app:layout_scrollFlags="scroll|enterAlways|snap"
-			app:strokeColor="?attr/colorOutlineVariant"
-			app:strokeWidth="1dp" />
+			app:forceDefaultNavigationOnClickListener="true" />
 
 	</com.google.android.material.appbar.AppBarLayout>
 
@@ -72,8 +134,7 @@
 		android:id="@+id/search_view"
 		android:layout_width="match_parent"
 		android:layout_height="match_parent"
-		android:hint="@string/search_hint"
-		app:layout_anchor="@id/search_bar">
+		android:hint="@string/search_hint">
 
 		<androidx.recyclerview.widget.RecyclerView
 			android:id="@+id/recyclerView_search"

@@ -29,8 +29,8 @@ android {
 		applicationId 'io.github.kazereader.ultra'
 		minSdk = 23
 		targetSdk = 36
-		versionCode project.hasProperty('versionCode') ? project.property('versionCode').toInteger() : 120000
-        versionName project.hasProperty('versionName') ? project.property('versionName') : '12.0-ultra-rust'
+		versionCode project.hasProperty('versionCode') ? project.property('versionCode').toInteger() : 130000
+        versionName project.hasProperty('versionName') ? project.property('versionName') : '13.0-ultra-rust'
         generatedDensities = []
 		testInstrumentationRunner 'io.github.landwarderer.futon.HiltTestRunner'
 		ksp {
@@ -160,7 +160,7 @@ dependencies {
 		parsersVersion = System.getProperty('parsersVersionOverride')
 	}
 	//noinspection UseTomlInstead
-	implementation("com.github.clquwu:kotatsu-parsers-redo:$parsersVersion") {
+	implementation("com.github.Kotatsu-Redo:kotatsu-parsers-redo:$parsersVersion") {
 		exclude group: 'org.json', module: 'json'
 	}
 

@@ -914,6 +914,10 @@
     <string name="rust_core_engine">Rust Native Core Engine</string>
     <string name="rust_core_active_summary">ACTIVE · %1$s (%2$s · 16 KB ELF · Zero-GC JNI)</string>
     <string name="rust_core_fallback_summary">Fallback JVM mode (native library unavailable)</string>
+    <string name="home">Home</string>
+    <string name="continue_reading">Continue Reading</string>
+    <string name="quick_sources">Quick Sources</string>
+    <string name="jump_back_in">Jump Back In</string>
     <string name="book_effect">Yellowish background (blue filter)</string>
     <string name="local_storage_cleanup">Local storage cleanup</string>
     <string name="packup_creation_failed">Failed to create backup</string>

@@ -95,7 +95,7 @@ class PageViewModel(
 		state.update { currentState ->
 			if (currentState is PageState.Loaded) {
 				val uri = (currentState.source as? ImageSource.Uri)?.uri
-				if (!currentState.isConverted && uri != null && e is IOException) {
+				if (!currentState.isConverted && uri != null && e is Exception) {
 					tryConvert(uri, e)
 					PageState.Converting()
 				} else {

@@ -62,7 +62,13 @@ class FilterCoordinator @Inject constructor(
     private val repository = mangaRepositoryFactory.create(MangaSource(savedStateHandle[RemoteListFragment.ARG_SOURCE]))
     private val sourceLocale = (repository.source as? ParserMangaSource)?.locale
 
-    private val currentListFilter = MutableStateFlow(MangaListFilter.EMPTY)
+    private val currentListFilter = MutableStateFlow(
+        if (repository.source.name == "HITOMILA") {
+            MangaListFilter(locale = Locale.ENGLISH)
+        } else {
+            MangaListFilter.EMPTY
+        },
+    )
     private val currentSortOrder = MutableStateFlow(repository.defaultSortOrder)
 
     private val availableSortOrders = repository.sortOrders

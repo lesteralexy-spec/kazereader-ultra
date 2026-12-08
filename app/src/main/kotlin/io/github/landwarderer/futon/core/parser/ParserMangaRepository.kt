@@ -71,9 +71,23 @@ class ParserMangaRepository(
 	override fun intercept(chain: Interceptor.Chain): Response = parser.intercept(chain)
 
 	override suspend fun getList(offset: Int, order: SortOrder?, filter: MangaListFilter?): List<Manga> {
+		val effectiveFilter = adjustHitomiFilter(filter ?: MangaListFilter.EMPTY)
 		return withMirrors {
-			parser.getList(offset, order ?: defaultSortOrder, filter ?: MangaListFilter.EMPTY)
+			parser.getList(offset, order ?: defaultSortOrder, effectiveFilter)
 		}
+	}
+
+	private fun adjustHitomiFilter(filter: MangaListFilter): MangaListFilter {
+		if (source.name != "HITOMILA") return filter
+		val query = filter.query?.trim()
+		val locale = filter.locale
+		if (!query.isNullOrEmpty() && locale != null && !query.contains("language:", ignoreCase = true)) {
+			val siteLang = HITOMI_LANG_MAP[locale.language.lowercase()]
+			if (siteLang != null) {
+				return filter.copy(query = "$query language:$siteLang")
+			}
+		}
+		return filter
 	}
 
 	override suspend fun getPagesImpl(
@@ -148,4 +162,34 @@ class ParserMangaRepository(
 			}
 		},
 	)
+
+	private companion object {
+		val HITOMI_LANG_MAP = mapOf(
+			"id" to "indonesian",
+			"jv" to "javanese",
+			"ca" to "catalan",
+			"ceb" to "cebuano",
+			"cs" to "czech",
+			"da" to "danish",
+			"de" to "german",
+			"et" to "estonian",
+			"en" to "english",
+			"es" to "spanish",
+			"eo" to "esperanto",
+			"fr" to "french",
+			"it" to "italian",
+			"hi" to "hindi",
+			"hu" to "hungarian",
+			"pl" to "polish",
+			"pt" to "portuguese",
+			"vi" to "vietnamese",
+			"tr" to "turkish",
+			"ru" to "russian",
+			"uk" to "ukrainian",
+			"ar" to "arabic",
+			"ko" to "korean",
+			"zh" to "chinese",
+			"ja" to "japanese",
+		)
+	}
 }

@@ -41,6 +41,7 @@ import io.github.landwarderer.futon.databinding.NavigationRailFabBinding
 import io.github.landwarderer.futon.explore.ui.ExploreFragment
 import io.github.landwarderer.futon.favourites.ui.container.FavouritesContainerFragment
 import io.github.landwarderer.futon.history.ui.HistoryListFragment
+import io.github.landwarderer.futon.home.ui.KazeHomeFragment
 import io.github.landwarderer.futon.local.ui.LocalListFragment
 import io.github.landwarderer.futon.novel.ui.local.NovelLocalListFragment
 import io.github.landwarderer.futon.suggestions.ui.SuggestionsFragment
@@ -186,7 +187,9 @@ class MainNavigationDelegate(
 	}
 
 	private fun onNavigationItemSelected(@IdRes itemId: Int): Boolean {
+		navBar.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
 		val newFragment = when (itemId) {
+			R.id.nav_home -> KazeHomeFragment::class.java
 			R.id.nav_history -> HistoryListFragment::class.java
 			R.id.nav_favorites -> FavouritesContainerFragment::class.java
 			R.id.nav_explore -> ExploreFragment::class.java
@@ -217,7 +220,10 @@ class MainNavigationDelegate(
 			val args = buildBundle(1) {
 				putBoolean(AppRouter.KEY_IS_BOTTOMTAB, true)
 			}
-			fragment.enterTransition = MaterialFadeThrough()
+			fragment.enterTransition = com.google.android.material.transition.MaterialSharedAxis(
+				com.google.android.material.transition.MaterialSharedAxis.Z,
+				true,
+			).apply { duration = 220L }
 			fragmentManager.beginTransaction()
 				.setReorderingAllowed(true)
 				.replace(R.id.container, fragmentClass, args, TAG_PRIMARY)
@@ -227,6 +233,7 @@ class MainNavigationDelegate(
 	}
 
 	private fun getItemId(fragment: Fragment) = when (fragment) {
+		is KazeHomeFragment -> R.id.nav_home
 		is HistoryListFragment -> R.id.nav_history
 		is FavouritesContainerFragment -> R.id.nav_favorites
 		is ExploreFragment -> R.id.nav_explore
@@ -246,7 +253,10 @@ class MainNavigationDelegate(
 		val args = buildBundle(1) {
 			putBoolean(AppRouter.KEY_IS_BOTTOMTAB, true)
 		}
-		fragment.enterTransition = MaterialFadeThrough()
+		fragment.enterTransition = com.google.android.material.transition.MaterialSharedAxis(
+			com.google.android.material.transition.MaterialSharedAxis.Z,
+			true,
+		).apply { duration = 220L }
 		fragmentManager.beginTransaction()
 			.setReorderingAllowed(true)
 			.replace(R.id.container, fragmentClass, args, TAG_PRIMARY)

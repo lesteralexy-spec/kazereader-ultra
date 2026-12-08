@@ -154,9 +154,9 @@ class AppSettings internal constructor(
 		get() {
 			val raw = prefs.getString(KEY_NAV_MAIN, null)?.split(',')
 			return if (raw.isNullOrEmpty()) {
-				listOf(NavItem.HISTORY, NavItem.FAVORITES, NavItem.EXPLORE, NavItem.FEED)
+				listOf(NavItem.HOME, NavItem.FAVORITES, NavItem.EXPLORE, NavItem.FEED)
 			} else {
-				raw.mapNotNull { x -> NavItem.entries.find(x) }.ifEmpty { listOf(NavItem.EXPLORE) }
+				raw.mapNotNull { x -> NavItem.entries.find(x) }.ifEmpty { listOf(NavItem.HOME) }
 			}
 		}
 		set(value) {
@@ -207,6 +207,10 @@ class AppSettings internal constructor(
 	var isHitomiDefaultSeeded: Boolean
 		get() = prefs.getBoolean(KEY_HITOMI_DEFAULT_SEEDED, false)
 		set(value) = prefs.edit { putBoolean(KEY_HITOMI_DEFAULT_SEEDED, value) }
+
+	var isHitomiPinnedV13: Boolean
+		get() = prefs.getBoolean(KEY_HITOMI_PINNED_V13, false)
+		set(value) = prefs.edit { putBoolean(KEY_HITOMI_PINNED_V13, value) }
 
 	var appLocales: LocaleListCompat
 		get() {
@@ -1112,6 +1116,7 @@ class AppSettings internal constructor(
 		const val KEY_LOCAL_NOVEL_DIRS = "local_novel_dirs"
 		const val KEY_DISABLE_NSFW = "no_nsfw"
 		const val KEY_HITOMI_DEFAULT_SEEDED = "hitomi_default_seeded_v12"
+		const val KEY_HITOMI_PINNED_V13 = "hitomi_pinned_v13"
 		const val KEY_RUST_CORE_STATUS = "rust_core_status"
 		const val KEY_RELATED_MANGA = "related_manga"
 		const val KEY_APP_MODE = "app_mode"

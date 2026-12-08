@@ -10,10 +10,25 @@
 	tools:ignore="ViewBindingType"
 	tools:viewBindingType="android.view.ViewGroup">
 
+	<io.github.landwarderer.futon.image.ui.CoverImageView
+		android:id="@+id/imageView_blur_background"
+		android:layout_width="match_parent"
+		android:layout_height="440dp"
+		android:alpha="0.55"
+		android:scaleType="centerCrop"
+		app:useExistingDrawable="true"
+		tools:background="@tools:sample/backgrounds/scenic[5]" />
+
+	<View
+		android:layout_width="match_parent"
+		android:layout_height="440dp"
+		android:background="@drawable/gradient_fade_bottom" />
+
 	<com.google.android.material.appbar.AppBarLayout
 		android:id="@+id/appbar"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
+		android:background="@android:color/transparent"
 		android:elevation="0dp"
 		android:fitsSystemWindows="true"
 		app:elevation="0dp"
@@ -22,29 +37,10 @@
 		<com.google.android.material.appbar.MaterialToolbar
 			android:id="@id/toolbar"
 			android:layout_width="match_parent"
-			android:layout_height="wrap_content" />
+			android:layout_height="wrap_content"
+			android:background="@android:color/transparent" />
 
 	</com.google.android.material.appbar.AppBarLayout>
-
-    <io.github.landwarderer.futon.image.ui.CoverImageView
-        android:id="@+id/imageView_blur_background"
-        android:layout_width="match_parent"
-        android:layout_height="500dp"
-        android:scaleType="centerCrop"
-        android:alpha="0.4"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:useExistingDrawable="true"
-        tools:background="@tools:sample/backgrounds/scenic[5]" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="500dp"
-        android:background="@drawable/gradient_fade_bottom"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
 
 	<androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 		android:id="@+id/swipeRefreshLayout"
@@ -63,6 +59,7 @@
 			<androidx.constraintlayout.widget.ConstraintLayout
 				android:layout_width="match_parent"
 				android:layout_height="match_parent"
+				android:paddingTop="8dp"
 				android:paddingBottom="@dimen/margin_normal">
 
 				<io.github.landwarderer.futon.image.ui.CoverImageView
@@ -70,9 +67,10 @@
 					android:layout_width="0dp"
 					android:layout_height="0dp"
 					android:layout_marginStart="16dp"
-					android:layout_marginTop="16dp"
-					android:background="?colorSecondaryContainer"
+					android:layout_marginTop="12dp"
+					android:background="?colorSurfaceContainerHigh"
 					android:clipToOutline="true"
+					android:elevation="8dp"
 					android:foreground="?selectableItemBackground"
 					android:scaleType="centerCrop"
 					app:allowRgb565="false"
@@ -83,7 +81,7 @@
 					app:layout_constraintHorizontal_bias="0"
 					app:layout_constraintStart_toStartOf="parent"
 					app:layout_constraintTop_toTopOf="parent"
-					app:layout_constraintWidth_percent="0.3"
+					app:layout_constraintWidth_percent="0.34"
 					app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Futon.Cover"
 					app:useExistingDrawable="true"
 					tools:background="@tools:sample/backgrounds/scenic[5]"
@@ -108,8 +106,9 @@
 					android:layout_width="wrap_content"
 					android:layout_height="wrap_content"
 					android:layout_margin="@dimen/card_indicator_offset"
-					android:backgroundTint="@color/nsfw_18"
+					android:backgroundTint="?attr/colorPrimary"
 					android:text="@string/nsfw"
+					android:textColor="@android:color/white"
 					android:visibility="gone"
 					app:layout_constraintBottom_toBottomOf="@id/imageView_cover"
 					app:layout_constraintEnd_toEndOf="@id/imageView_cover" />
@@ -119,9 +118,10 @@
 					android:layout_width="0dp"
 					android:layout_height="wrap_content"
 					android:layout_marginStart="16dp"
-					android:layout_marginTop="16dp"
+					android:layout_marginTop="12dp"
 					android:layout_marginEnd="16dp"
 					android:ellipsize="end"
+					android:fontFamily="sans-serif-medium"
 					android:maxLines="@integer/details_title_lines"
 					android:textAppearance="?attr/textAppearanceHeadlineSmall"
 					android:textIsSelectable="true"
@@ -140,6 +140,7 @@
 					android:ellipsize="end"
 					android:maxLines="3"
 					android:textAppearance="?attr/textAppearanceBodyMedium"
+					android:textColor="?attr/colorOnSurfaceVariant"
 					android:textIsSelectable="true"
 					app:layout_constraintEnd_toEndOf="parent"
 					app:layout_constraintStart_toEndOf="@id/imageView_cover"
@@ -152,8 +153,12 @@
 					android:layout_width="wrap_content"
 					android:layout_height="wrap_content"
 					android:layout_marginStart="16dp"
-					android:layout_marginTop="8dp"
+					android:layout_marginTop="10dp"
+					app:chipBackgroundColor="?attr/colorSurfaceContainerHigh"
 					app:chipIcon="@drawable/ic_heart_outline"
+					app:chipIconTint="?attr/colorPrimary"
+					app:chipStrokeColor="?attr/colorOutlineVariant"
+					app:chipStrokeWidth="1dp"
 					app:layout_constraintStart_toEndOf="@id/imageView_cover"
 					app:layout_constraintTop_toBottomOf="@id/textView_subtitle"
 					tools:text="@string/add_to_favourites" />

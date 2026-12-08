@@ -396,12 +396,21 @@ class PageLoader @Inject constructor(
 				if (isPrefetch) {
 					downloadSlowdownDispatcher.delay(page.source)
 				}
-				tryRustHttpFetch(repo, pageUrl)?.let { return it.toUri() }
-				executeImageRequest(repo, page, pageUrl).ensureSuccess().use { response ->
-					response.requireBody().withProgress(progress).use {
-						cache.set(pageUrl, it.source(), it.contentType()?.toMimeType())
+				val cachedFile = tryRustHttpFetch(repo, pageUrl) ?: executeImageRequest(repo, page, pageUrl)
+					.ensureSuccess()
+					.use { response ->
+						response.requireBody().withProgress(progress).use {
+							cache.set(pageUrl, it.source(), it.contentType()?.toMimeType())
+						}
 					}
-				}.toUri()
+				val fileUri = cachedFile.toUri()
+				// Android BitmapRegionDecoder (SSIV) cannot natively decode AVIF tiles on most devices;
+				// convert AVIF pages to PNG immediately so Hitomi.La & modern AVIF sources open with zero errors.
+				if (BitmapDecoderCompat.probeMimeType(cachedFile)?.subtype.equals("avif", ignoreCase = true)) {
+					runCatchingCancellable { convertBimap(fileUri) }.getOrDefault(fileUri)
+				} else {
+					fileUri
+				}
 			}
 		}
 	}
@@ -434,9 +443,16 @@ class PageLoader @Inject constructor(
 		parserRepo.getConfig().cloudFlareUserAgent?.let {
 			headers[CommonHeaders.USER_AGENT] = it
 		}
+		if (CommonHeaders.USER_AGENT !in headers) {
+			headers[CommonHeaders.USER_AGENT] = org.koitharu.kotatsu.parsers.network.UserAgents.CHROME_MOBILE
+		}
 		if (CommonHeaders.REFERER !in headers) {
-			runCatching { java.net.IDN.toASCII(parserRepo.domain) }.getOrNull()?.let { idn ->
-				headers[CommonHeaders.REFERER] = "https://$idn/"
+			if (httpUrl.host.endsWith("gold-usergeneratedcontent.net", ignoreCase = true)) {
+				headers[CommonHeaders.REFERER] = "https://hitomi.la/"
+			} else {
+				runCatching { java.net.IDN.toASCII(parserRepo.domain) }.getOrNull()?.let { idn ->
+					headers[CommonHeaders.REFERER] = "https://$idn/"
+				}
 			}
 		}
 		val cookies = okHttp.cookieJar.loadForRequest(httpUrl)

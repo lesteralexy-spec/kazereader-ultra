@@ -177,6 +177,9 @@ class OnboardingViewModel internal constructor(
 		val enabledSources = allSources.filterTo(HashSet()) { x ->
 			x.contentType in selectedTypes && x.locale in languages
 		}
+		if (!settings.isNsfwContentDisabled) {
+			allSources.find { it.name == "HITOMILA" && !it.isBroken }?.let { enabledSources.add(it) }
+		}
 		_enabledSourcesCount.value = enabledSources.size
 		repository.setSourcesEnabledExclusive(enabledSources)
 	}
