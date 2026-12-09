@@ -12,6 +12,38 @@
 		android:layout_height="match_parent"
 		tools:background="@color/grey" />
 
+	<View
+		android:id="@+id/view_paper_tint"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:alpha="0"
+		android:background="#FFD99B42"
+		android:clickable="false"
+		android:focusable="false"
+		android:importantForAccessibility="no" />
+
+	<com.google.android.material.button.MaterialButton
+		android:id="@+id/button_paper_tint"
+		style="?materialButtonOutlinedStyle"
+		android:layout_width="wrap_content"
+		android:layout_height="38dp"
+		android:layout_gravity="bottom|start"
+		android:layout_marginStart="14dp"
+		android:layout_marginBottom="12dp"
+		android:insetTop="0dp"
+		android:insetBottom="0dp"
+		android:minWidth="0dp"
+		android:minHeight="38dp"
+		android:paddingHorizontal="14dp"
+		android:text="Paper: Off"
+		android:textColor="@android:color/white"
+		android:textSize="12sp"
+		app:backgroundTint="#DE10131C"
+		app:cornerRadius="999dp"
+		app:layout_dodgeInsetEdges="bottom"
+		app:strokeColor="#38FFFFFF"
+		app:strokeWidth="1dp" />
+
 	<com.google.android.material.button.MaterialButton
 		android:id="@+id/button_timer"
 		style="?materialIconButtonOutlinedStyle"
@@ -82,6 +114,8 @@
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:layout_gravity="bottom"
+		android:layout_marginHorizontal="10dp"
+		android:layout_marginBottom="8dp"
 		android:background="@drawable/bg_reader_hud_pill"
 		android:fitsSystemWindows="false"
 		app:backgroundTint="@null"

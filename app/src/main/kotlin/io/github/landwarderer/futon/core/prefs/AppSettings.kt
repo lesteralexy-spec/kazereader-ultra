@@ -150,6 +150,18 @@ class AppSettings internal constructor(
 	val isAmoledTheme: Boolean
 		get() = prefs.getBoolean(KEY_THEME_AMOLED, false)
 
+	var isCinemaPaperMode: Boolean
+		get() = prefs.getBoolean(KEY_CINEMA_PAPER_MODE, false)
+		set(value) = prefs.edit { putBoolean(KEY_CINEMA_PAPER_MODE, value) }
+
+	var cinemaGridColumns: Int
+		get() = prefs.getInt(KEY_CINEMA_GRID_COLUMNS, 3).coerceIn(3, 4)
+		set(value) = prefs.edit { putInt(KEY_CINEMA_GRID_COLUMNS, value.coerceIn(3, 4)) }
+
+	var readerPaperTint: Int
+		get() = prefs.getInt(KEY_READER_PAPER_TINT, 0).coerceIn(0, 100)
+		set(value) = prefs.edit { putInt(KEY_READER_PAPER_TINT, value.coerceIn(0, 100)) }
+
 	var mainNavItems: List<NavItem>
 		get() {
 			val raw = prefs.getString(KEY_NAV_MAIN, null)?.split(',')
@@ -1118,6 +1130,9 @@ class AppSettings internal constructor(
 		const val KEY_HITOMI_DEFAULT_SEEDED = "hitomi_default_seeded_v12"
 		const val KEY_HITOMI_PINNED_V13 = "hitomi_pinned_v13"
 		const val KEY_RUST_CORE_STATUS = "rust_core_status"
+		const val KEY_CINEMA_PAPER_MODE = "cinema_paper_mode"
+		const val KEY_CINEMA_GRID_COLUMNS = "cinema_grid_columns"
+		const val KEY_READER_PAPER_TINT = "reader_paper_tint"
 		const val KEY_RELATED_MANGA = "related_manga"
 		const val KEY_APP_MODE = "app_mode"
 		const val KEY_HOME_BACKGROUND_FONT = "home_background_font"

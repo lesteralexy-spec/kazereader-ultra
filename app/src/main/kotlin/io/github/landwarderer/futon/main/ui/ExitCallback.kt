@@ -3,8 +3,11 @@ package io.github.landwarderer.futon.main.ui
 import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.search.SearchView
 import com.google.android.material.snackbar.Snackbar
+import io.github.landwarderer.futon.R
+import io.github.landwarderer.futon.core.prefs.AppSettings
+import io.github.landwarderer.futon.core.prefs.observeAsFlow
+import io.github.landwarderer.futon.main.ui.owners.BottomNavOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -13,18 +16,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
-import io.github.landwarderer.futon.R
-import io.github.landwarderer.futon.core.prefs.AppSettings
-import io.github.landwarderer.futon.core.prefs.observeAsFlow
-import io.github.landwarderer.futon.main.ui.owners.BottomNavOwner
 
 class ExitCallback(
 	private val activity: MainActivity,
 	private val snackbarHost: View,
-) : OnBackPressedCallback(false), SearchView.TransitionListener {
+) : OnBackPressedCallback(false) {
 
 	private var job: Job? = null
-	private val isSearchOpen = MutableStateFlow(activity.viewBinding.searchView.isShowing)
+	private val isSearchOpen = MutableStateFlow(false)
 	private val isDisabledByTimeout = MutableStateFlow(false)
 
 	init {
@@ -41,19 +40,15 @@ class ExitCallback(
 		}
 	}
 
+	fun setSearchOpen(isOpen: Boolean) {
+		isSearchOpen.value = isOpen
+	}
+
 	override fun handleOnBackPressed() {
 		job?.cancel()
 		job = activity.lifecycleScope.launch {
 			resetExitConfirmation()
 		}
-	}
-
-	override fun onStateChanged(
-		searchView: SearchView,
-		previousState: SearchView.TransitionState,
-		newState: SearchView.TransitionState
-	) {
-		isSearchOpen.value = newState >= SearchView.TransitionState.SHOWING
 	}
 
 	private suspend fun resetExitConfirmation() {

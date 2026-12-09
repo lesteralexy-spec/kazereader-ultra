@@ -40,4 +40,20 @@ class HitomiAndThemeDefaultsTest {
 			KazeNativeCore.getEngineVersion().contains("rust-jni", ignoreCase = true),
 		)
 	}
+
+	@Test
+	fun cinemaGlassDualThemesAndHitomiLanguageDefaults() {
+		val dark = io.github.landwarderer.futon.cinema.theme.KazeCinemaDarkPalette
+		val paper = io.github.landwarderer.futon.cinema.theme.KazeWarmPaperPalette
+		assertFalse(dark.isPaperLight)
+		assertTrue(paper.isPaperLight)
+		assertTrue("OLED dark and warm paper backgrounds must differ", dark.background != paper.background)
+		assertTrue("Glass fill opacity must stay >= 78% for NN/g contrast legibility", dark.glassFill.alpha >= 0.78f)
+		assertTrue("Paper glass fill opacity must stay >= 80% for NN/g contrast legibility", paper.glassFill.alpha >= 0.80f)
+
+		val defaultLang = io.github.landwarderer.futon.cinema.ui.HitomiLanguageFilter.EN
+		assertEquals("EN", defaultLang.code)
+		assertEquals(java.util.Locale.ENGLISH, defaultLang.locale)
+		assertEquals(io.github.landwarderer.futon.cinema.ui.HitomiLanguageFilter.ALL, defaultLang.next())
+	}
 }

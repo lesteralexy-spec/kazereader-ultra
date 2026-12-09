@@ -137,6 +137,18 @@ class ReaderActivity :
         viewBinding.zoomControl.listener = this
         viewBinding.actionsView.listener = this
         viewBinding.buttonTimer?.setOnClickListener(this)
+        applyPaperTint(settings.readerPaperTint)
+        viewBinding.buttonPaperTint?.setOnClickListener {
+            val next = when (settings.readerPaperTint) {
+                0 -> 25
+                in 1..35 -> 50
+                in 36..65 -> 75
+                else -> 0
+            }
+            settings.readerPaperTint = next
+            applyPaperTint(next)
+            viewBinding.toastView.showTemporary(paperTintLabel(next), 1_400L)
+        }
         idlingDetector.bindToLifecycle(this)
         screenOrientationHelper.applySettings()
         viewModel.isBookmarkAdded.observe(this) { viewBinding.actionsView.isBookmarkAdded = it }
@@ -387,6 +399,19 @@ class ReaderActivity :
         }
     }
 
+    private fun applyPaperTint(percent: Int) {
+        val clamped = percent.coerceIn(0, 100)
+        viewBinding.viewPaperTint.alpha = (clamped / 100f) * 0.28f
+        viewBinding.buttonPaperTint?.text = paperTintLabel(clamped)
+    }
+
+    private fun paperTintLabel(percent: Int): String = when {
+        percent <= 0 -> "Paper: Off"
+        percent <= 35 -> "Paper: Warm"
+        percent <= 65 -> "Paper: Washi"
+        else -> "Paper: Sepia"
+    }
+
     private fun setUiIsVisible(isUiVisible: Boolean) {
         if (viewBinding.appbarTop.isVisible != isUiVisible) {
             if (isAnimationsEnabled) {
@@ -397,11 +422,15 @@ class ReaderActivity :
                 viewBinding.toolbarDocked?.let {
                     transition.addTransition(Slide(Gravity.BOTTOM).addTarget(it))
                 }
+                viewBinding.buttonPaperTint?.let {
+                    transition.addTransition(Fade().addTarget(it))
+                }
                 TransitionManager.beginDelayedTransition(viewBinding.root, transition)
             }
             val isFullscreen = settings.isReaderFullscreenEnabled
             viewBinding.appbarTop.isVisible = isUiVisible
             viewBinding.toolbarDocked?.isVisible = isUiVisible
+            viewBinding.buttonPaperTint?.isVisible = isUiVisible
             viewBinding.infoBar.isGone = isUiVisible || (!viewModel.isInfoBarEnabled.value)
             viewBinding.infoBar.isTimeVisible = isFullscreen
             updateScrollTimerButton()
